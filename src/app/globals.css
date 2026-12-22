@@ -144,6 +144,10 @@
   color-scheme: dark;
 }
 
+/* Cegah halaman melebar ke samping di HP (bisa di-zoom out sampai keluar layar).
+   Pakai clip, bukan hidden, supaya header sticky tetap jalan. */
+html, body { overflow-x: clip; }
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

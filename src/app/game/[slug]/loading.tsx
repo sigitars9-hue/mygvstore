@@ -33,7 +33,7 @@ export default function Loading() {
       <div className="mt-8 h-6 w-24 rounded bg-gray-200" />
       <div className="-mx-4 mt-3 flex gap-3 overflow-hidden px-4 sm:mx-0 sm:px-0">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="aspect-[4/3] w-56 shrink-0 rounded-2xl bg-gray-200 sm:w-64" />
+          <div key={i} className="aspect-[1600/872] w-72 shrink-0 rounded-2xl bg-gray-200 sm:w-96" />
         ))}
       </div>
 

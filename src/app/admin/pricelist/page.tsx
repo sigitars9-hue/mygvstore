@@ -97,6 +97,8 @@ export default async function AdminPricelist({ searchParams }: { searchParams: P
         ))}
       </nav>
 
+      {/* key per game: state form (termasuk gambar yang diunggah) tidak boleh terbawa ke game lain */}
+      <div key={g.id}>
       {/* Ringkasan: satu strip, bukan empat kartu */}
       <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-200 sm:grid-cols-4">
         {stats.map((s) => (
@@ -358,6 +360,7 @@ export default async function AdminPricelist({ searchParams }: { searchParams: P
             Belum ada layanan. Mulai dengan tombol Tambah layanan di atas.
           </p>
         )}
+      </div>
       </div>
     </AdminShell>
   );

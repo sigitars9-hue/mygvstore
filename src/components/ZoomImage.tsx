@@ -4,9 +4,9 @@ import Image from "next/image";
 import { Icon } from "@/components/Icons";
 
 export default function ZoomImage({
-  src, alt, sizes, className = "", style, children,
+  src, alt, sizes, quality, className = "", style, children,
 }: {
-  src: string; alt: string; sizes: string; className?: string;
+  src: string; alt: string; sizes: string; quality?: number; className?: string;
   style?: React.CSSProperties; children?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -20,7 +20,7 @@ export default function ZoomImage({
         className={`group relative block overflow-hidden ${className}`}
       >
         <Image
-          src={src} alt={alt} fill sizes={sizes}
+          src={src} alt={alt} fill sizes={sizes} quality={quality}
           className="object-cover transition duration-500 ease-out group-hover:scale-105"
         />
         {children}

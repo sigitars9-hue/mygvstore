@@ -6,10 +6,11 @@ import { Icon } from "@/components/Icons";
 const SHAPE = {
   wide: { box: "aspect-[1376/768] w-full max-w-sm rounded-2xl", max: 1600 },
   thumb: { box: "aspect-[4/3] w-full max-w-[220px] rounded-2xl", max: 800 },
+  gallery: { box: "aspect-[1600/872] w-full max-w-sm rounded-2xl", max: 1600, q: 0.92 },
   round: { box: "h-24 w-24 rounded-full", max: 256 },
 } as const;
 
-async function compress(file: File, max: number): Promise<Blob> {
+async function compress(file: File, max: number, q = 0.85): Promise<Blob> {
   const bmp = await createImageBitmap(file);
   const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
@@ -17,7 +18,7 @@ async function compress(file: File, max: number): Promise<Blob> {
   c.height = Math.round(bmp.height * s);
   c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
   return new Promise((res, rej) =>
-    c.toBlob((b) => (b ? res(b) : rej(new Error("Gagal memproses gambar"))), "image/webp", 0.85)
+    c.toBlob((b) => (b ? res(b) : rej(new Error("Gagal memproses gambar"))), "image/webp", q)
   );
 }
 
@@ -38,7 +39,7 @@ export default function ImageUpload({
     setBusy(true);
     try {
       if (!/^image\/(png|jpe?g|webp)$/.test(f.type)) throw new Error("Gunakan PNG, JPG, atau WebP");
-      const blob = await compress(f, cfg.max);
+      const blob = await compress(f, cfg.max, "q" in cfg ? cfg.q : undefined);
       const type = blob.type === "image/webp" ? "image/webp" : "image/png";
       const r = await presignUpload(folder, type);
       if ("error" in r) throw new Error(r.error);

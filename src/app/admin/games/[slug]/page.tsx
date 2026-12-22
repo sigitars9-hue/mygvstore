@@ -94,7 +94,7 @@ export default async function AdminGame({ params }: { params: Promise<{ slug: st
             <label className={lbl}>{c ? `Kategori ${i + 1}` : "Kategori baru"}</label>
             <input name="cat_name" defaultValue={c} placeholder="mis. Spiral Abyss" className={inp} />
             <div className="mt-2">
-              <ImageUpload name="cat_img" folder="kategori" shape="thumb" defaultValue={imgs[c] ?? ""} />
+              <ImageUpload name="cat_img" folder="kategori" shape="gallery" defaultValue={imgs[c] ?? ""} />
             </div>
           </div>
         ))}

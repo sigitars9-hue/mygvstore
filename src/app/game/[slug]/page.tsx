@@ -120,7 +120,7 @@ const hayOf = (s: Service) => `${s.name} ${shortName(s)} ${catOf(s)} ${hasPromo(
             {g.categories.map((c, i) => {
               const img = g.categoryImages[c];
               const box =
-                "animate-fade-up aspect-[4/3] w-56 shrink-0 snap-start overflow-hidden rounded-2xl bg-gray-100 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-64";
+                "animate-fade-up aspect-[1600/872] w-72 shrink-0 snap-start overflow-hidden rounded-2xl bg-gray-100 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-96";
               const style = { "--i": i } as React.CSSProperties;
               const label = (
                 <>
@@ -132,7 +132,7 @@ const hayOf = (s: Service) => `${s.name} ${shortName(s)} ${catOf(s)} ${hasPromo(
                 </>
               );
               return img ? (
-                <ZoomImage key={c} src={img} alt={c} sizes="256px" className={box} style={style}>{label}</ZoomImage>
+                <ZoomImage key={c} src={img} alt={c} sizes="(min-width: 640px) 384px, 288px" quality={90} className={box} style={style}>{label}</ZoomImage>
               ) : (
                 <div key={c} className={`relative ${box}`} style={style}>{label}</div>
               );
