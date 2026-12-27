@@ -130,13 +130,13 @@ export default function FormDraft({ serverSig }: { serverSig: string }) {
       <span ref={anchor} className="hidden" />
       {restored && (
         <div className="col-span-full flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-600">
-          <span>Draft yang belum disimpan dipulihkan.</span>
+          <span>Isian yang belum disimpan dipulihkan.</span>
           <button
             type="button"
             onClick={() => anchor.current?.closest("form")?.reset()}
             className="shrink-0 font-semibold underline underline-offset-2"
           >
-            Buang draft
+            Buang isian
           </button>
         </div>
       )}

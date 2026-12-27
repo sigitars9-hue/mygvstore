@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { discountPct, type Service } from "@/lib/utils";
 
 export type Game = {
@@ -24,12 +25,14 @@ export const respText = (m: number) => (m < 60 ? `${m} menit` : m === 60 ? "1 ja
 
 export async function loadCatalog() {
   const sb = await createClient();
-  const [g, j, s, r] = await Promise.all([
+  const [g, j, s, r, h] = await Promise.all([
     sb.from("games").select("*").order("sort").order("name"),
     sb.from("jokis").select("*").eq("is_active", true),
     sb.from("services").select("*").eq("is_active", true),
     sb.from("reviews").select("service_id,rating"),
+    supabaseAdmin.from("site_settings").select("key,value").like("key", "hidden_%"),
   ]);
+  const hidden = new Map<string, string[]>((h.data ?? []).map((x) => [x.key, x.value as string[]]));
   const services = (s.data ?? []) as (Service & { joki_id: string | null })[];
   const rate = new Map<string, { n: number; sum: number }>();
   (r.data ?? []).forEach((x) => {
@@ -45,13 +48,14 @@ export async function loadCatalog() {
     return { ...jk, services: sv, rating: n ? sum / n : null, reviews: n, minPrice: sv.length ? Math.min(...sv.map((x) => x.price)) : null };
   });
 
-  const games: GameView[] = ((g.data ?? []) as Game[]).map((gm) => {
+  const games: GameView[] = ((g.data ?? []) as Game[]).filter((gm) => !hidden.has(`hidden_game:${gm.id}`)).map((gm) => {
     const js = jokis.filter((x) => x.game_id === gm.id);
     const n = js.reduce((a, x) => a + x.reviews, 0);
     const sum = js.reduce((a, x) => a + (x.rating ?? 0) * x.reviews, 0);
     const prices = js.map((x) => x.minPrice).filter((p): p is number => p !== null);
     return {
       ...gm,
+      categories: (gm.categories ?? []).filter((c) => !hidden.get(`hidden_cats:${gm.id}`)?.includes(c)),
       jokiCount: js.filter((x) => x.services.length > 0).length,
       minPrice: prices.length ? Math.min(...prices) : null,
       rating: n ? sum / n : null,

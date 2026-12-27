@@ -4,13 +4,14 @@ import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { rp, catOf, shortName, subGroups, hasPromo, discountPct, bySort, minSort } from "@/lib/utils";
 import { Icon } from "@/components/Icons";
 import AdminShell from "@/components/admin/AdminShell";
-import SaveForm, { Submit, DeleteButton } from "@/components/admin/SaveForm";
+import SaveForm, { Submit, DeleteButton, StatusButton } from "@/components/admin/SaveForm";
 import ServiceFields from "@/components/admin/ServiceFields";
 import ImageUpload from "@/components/admin/ImageUpload";
+import Guide from "@/components/admin/Guide";
 import ListFilter from "@/components/admin/ListFilter";
 import {
   saveService, addService, deleteService, saveServiceCats, moveService,
-  renameServiceCategory, deleteServiceCategory, duplicateService,
+  renameServiceCategory, deleteServiceCategory, duplicateService, setServiceStatus,
 } from "@/app/actions/admin";
 import { lbl } from "@/components/admin/ui";
 import { PageHeader } from "@/components/admin/AdminKit";
@@ -40,8 +41,8 @@ export default async function AdminPricelist({ searchParams }: { searchParams: P
   if (!g) {
     return (
       <AdminShell active="pricelist">
-        <PageHeader title="Pricelist" desc="Kelola kategori, harga, dan pilihan tiap layanan." />
-        <p className="mt-6 text-gray-600">Belum ada game. Tambahkan dulu di tab Game & Harga.</p>
+        <PageHeader title="Layanan & Harga" desc="Tambah, ubah, atau sembunyikan layanan tiap game." />
+        <p className="mt-6 text-gray-600">Belum ada game. Tambahkan dulu di menu Game & Joki.</p>
       </AdminShell>
     );
   }
@@ -70,7 +71,7 @@ export default async function AdminPricelist({ searchParams }: { searchParams: P
   const allSubs = [...new Set(services.map((s) => (s.sub_category ?? "").trim()).filter(Boolean))].sort(nat) as string[];
 
   const stats: { label: string; value: string; note?: string; red?: boolean }[] = [
-    { label: "Layanan", value: String(services.length), note: `${activeCount} aktif` },
+    { label: "Layanan", value: String(services.length), note: `${activeCount} tampil, ${services.length - activeCount} draf` },
     { label: "Kategori", value: String(ordered.length) },
     { label: "Promo", value: String(promoTotal), red: promoTotal > 0 },
     { label: "Rentang harga", value: allRange },
@@ -78,7 +79,16 @@ export default async function AdminPricelist({ searchParams }: { searchParams: P
 
   return (
     <AdminShell active="pricelist">
-      <PageHeader title="Pricelist" desc="Kelola kategori, harga, dan pilihan tiap layanan." />
+      <PageHeader title="Layanan & Harga" desc="Tambah, ubah, atau sembunyikan layanan tiap game." />
+
+      <Guide title="Cara menyembunyikan atau menambah layanan" steps={[
+        <>Pilih nama game di baris tab di bawah ini.</>,
+        <>Klik nama kategori untuk melihat layanan di dalamnya.</>,
+        <>Tekan <b>Sembunyikan</b> pada layanan. Statusnya jadi <b>Draf</b>: tidak terlihat pelanggan, datanya tetap ada.</>,
+        <>Tekan <b>Tampilkan</b> kalau sudah siap dijual lagi.</>,
+        <>Layanan baru yang belum siap: hilangkan centang <b>Tampilkan ke pelanggan</b> sebelum disimpan.</>,
+        <>Kotak bergambar di beranda diatur terpisah, di menu <b>Game & Joki</b>.</>,
+      ]} />
 
       {/* Pilih game */}
       <nav className="mt-4 flex gap-1 overflow-x-auto border-b border-gray-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -162,12 +172,14 @@ export default async function AdminPricelist({ searchParams }: { searchParams: P
         </details>
       )}
 
-      {services.length > 6 && <ListFilter targetId="svc-list" />}
+      {services.length > 0 && <ListFilter key={g.id} targetId="svc-list" />}
 
       {/* Daftar kategori dan layanan */}
       <div id="svc-list" className={`${panel} mt-4 divide-y divide-gray-200 overflow-hidden`}>
         {ordered.map(([name, items]) => {
           const promoCount = items.filter(hasPromo).length;
+          const draftCount = items.filter((s) => !s.is_active).length;
+          const allDraft = draftCount === items.length;
           const eff = rangeOf(items.map((s) => s.price));
           const base = rangeOf(items.map((s) => (hasPromo(s) ? s.original_price! : s.price)));
           const img = catImgs[name] || g.icon_url || GAME_ICONS[g.slug] || null;
@@ -190,6 +202,7 @@ export default async function AdminPricelist({ searchParams }: { searchParams: P
                   <b className="block truncate text-[15px] font-semibold text-[#0d0c22] sm:text-base">{name}</b>
                   <span className="flex flex-wrap items-center gap-x-2 text-xs text-gray-500">
                     <span>{items.length} layanan</span>
+                    {draftCount > 0 && <span className="font-semibold text-amber-600">{allDraft ? "Semua draf" : `${draftCount} draf`}</span>}
                     {!img && <span className="text-amber-600">Belum ada gambar</span>}
                     <span className="sm:hidden">{eff}</span>
                   </span>
@@ -221,7 +234,14 @@ export default async function AdminPricelist({ searchParams }: { searchParams: P
                   </div>
                   <Submit>Simpan</Submit>
                 </SaveForm>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <SaveForm action={setServiceStatus}>
+                    <input type="hidden" name="ids" value={flatIds} />
+                    <input type="hidden" name="show" value={allDraft ? "1" : "0"} />
+                    <StatusButton confirmText={allDraft ? undefined : `Sembunyikan semua layanan di "${name}"?`}>
+                      {allDraft ? "Tampilkan semua" : "Sembunyikan semua"}
+                    </StatusButton>
+                  </SaveForm>
                   <Link
                     href={`/game/${g.slug}?k=${encodeURIComponent(name)}`}
                     target="_blank"
@@ -253,6 +273,7 @@ export default async function AdminPricelist({ searchParams }: { searchParams: P
                       {list.map((s, idx) => (
                        <div
   key={s.id}
+  data-status={s.is_active ? "live" : "draft"}
   data-svc={[
     s.name,
     s.sub_category,
@@ -265,7 +286,7 @@ export default async function AdminPricelist({ searchParams }: { searchParams: P
     .filter(Boolean)
     .join(" ")
     .toLowerCase()}
-  className="flex items-start gap-1 pl-2 pr-4 sm:pl-3 sm:pr-5 [&[hidden]]:hidden"
+  className={`flex flex-wrap items-start gap-1 pl-2 pr-4 sm:flex-nowrap sm:pl-3 sm:pr-5 [&[hidden]]:hidden ${s.is_active ? "" : "bg-amber-500/5"}`}
 >
                           {/* Pindah urutan */}
                           <div className="flex shrink-0 flex-col pt-2.5">
@@ -299,8 +320,8 @@ export default async function AdminPricelist({ searchParams }: { searchParams: P
                                 </p>
                               </div>
                               {!s.is_active && (
-                                <span className="shrink-0 rounded-md bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold text-gray-500">
-                                  Nonaktif
+                                <span className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-600">
+                                  Draf
                                 </span>
                               )}
                               <span className="flex shrink-0 flex-col items-end leading-tight">
@@ -328,12 +349,18 @@ export default async function AdminPricelist({ searchParams }: { searchParams: P
                               </SaveForm>
                             </div>
                           </details>
+                          {/* Tampil / Draf */}
+                          <SaveForm action={setServiceStatus} className="order-last flex w-full justify-end pb-2 sm:order-none sm:w-auto sm:pb-0 sm:pt-3">
+                            <input type="hidden" name="ids" value={s.id} />
+                            <input type="hidden" name="show" value={s.is_active ? "0" : "1"} />
+                            <StatusButton>{s.is_active ? "Sembunyikan" : "Tampilkan"}</StatusButton>
+                          </SaveForm>
                           {/* Duplikat cepat */}
 <SaveForm action={duplicateService} className="shrink-0 pt-2.5">
   <input type="hidden" name="id" value={s.id} />
   <button
     type="submit"
-    title="Duplikat layanan"
+    title="Duplikat layanan (salinan jadi draf)"
     aria-label="Duplikat layanan"
     className={arrow}
   >

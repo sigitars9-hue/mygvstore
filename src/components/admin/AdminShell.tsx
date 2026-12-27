@@ -5,8 +5,8 @@ import { LinkSpinner } from "@/components/LinkPending";
 
 const TABS: readonly (readonly [string, string, string, IconName])[] = [
   ["home", "/admin", "Ringkasan", "grid"],
-  ["games", "/admin/games", "Game & Harga", "list"],
-  ["pricelist", "/admin/pricelist", "Pricelist", "coin"],
+  ["games", "/admin/games", "Game & Joki", "list"],
+  ["pricelist", "/admin/pricelist", "Layanan & Harga", "coin"],
   ["banners", "/admin/banners", "Banner", "image"],
   ["testimoni", "/admin/testimoni", "Testimoni", "star"],
   ["terms", "/admin/terms", "S&K", "receipt"],

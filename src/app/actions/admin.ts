@@ -156,18 +156,25 @@ export async function saveCategories(fd: FormData): Promise<R> {
   await requireAdmin();
   const names = fd.getAll("cat_name").map(String);
   const imgs = fd.getAll("cat_img").map(String);
+  const shows = fd.getAll("cat_show").map(String);
+  const hidden: string[] = [];
   const categories: string[] = [];
   const category_images: Record<string, string> = {};
   for (let i = 0; i < names.length; i++) {
     const n = names[i].trim();
     if (!n || categories.includes(n)) continue; // nama kosong = hapus
     categories.push(n);
+    if (shows[i] === "0") hidden.push(n);
     const u = (imgs[i] ?? "").trim();
     if (!urlOk(u)) return { error: "URL gambar tidak valid" };
     if (u) category_images[n] = u;
   }
-  const { error } = await db.from("games").update({ categories, category_images }).eq("slug", str(fd, "slug"));
+  const { data: g, error } = await db.from("games").update({ categories, category_images })
+    .eq("slug", str(fd, "slug")).select("id").single();
   if (error) return { error: error.message };
+  // daftar kartu yang disembunyikan disimpan di site_settings (tanpa kolom baru)
+  const saved = await db.from("site_settings").upsert({ key: `hidden_cats:${g.id}`, value: hidden });
+  if (saved.error) return { error: saved.error.message };
   publish();
   return { ok: true };
 }
@@ -456,6 +463,7 @@ export async function duplicateService(fd: FormData): Promise<R> {
   const { error } = await db.from("services").insert({
     ...rest,
     name: `${src.name} (salinan)`,
+    is_active: false, // salinan jadi draf dulu, supaya tidak tampil sebelum diedit
     slug: `${base}-${crypto.randomUUID().slice(0, 4)}`,
     sort: (src.sort ?? 0) + 1, // tepat di bawah layanan asli
   });
@@ -474,6 +482,29 @@ export async function deleteService(fd: FormData): Promise<R> {
         : error.message,
     };
   }
+  publish();
+  return { ok: true };
+}
+
+/* ---------- Draf satu game utuh ---------- */
+export async function setGameStatus(fd: FormData): Promise<R> {
+  await requireAdmin();
+  const key = `hidden_game:${str(fd, "id")}`;
+  const { error } = str(fd, "show") === "1"
+    ? await db.from("site_settings").delete().eq("key", key)
+    : await db.from("site_settings").upsert({ key, value: true });
+  if (error) return { error: error.message };
+  publish();
+  return { ok: true };
+}
+
+/* ---------- Tampil / Draf (satu layanan atau satu kategori sekaligus) ---------- */
+export async function setServiceStatus(fd: FormData): Promise<R> {
+  await requireAdmin();
+  const ids = str(fd, "ids").split(",").filter(Boolean);
+  if (!ids.length) return { error: "Layanan tidak ditemukan" };
+  const { error } = await db.from("services").update({ is_active: str(fd, "show") === "1" }).in("id", ids);
+  if (error) return { error: error.message };
   publish();
   return { ok: true };
 }

@@ -4,11 +4,12 @@ import { requireAdmin } from "@/lib/auth";
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { Icon } from "@/components/Icons";
 import AdminShell from "@/components/admin/AdminShell";
-import SaveForm, { Submit, DeleteButton } from "@/components/admin/SaveForm";
+import SaveForm, { Submit, DeleteButton, StatusButton } from "@/components/admin/SaveForm";
 import ImageUpload from "@/components/admin/ImageUpload";
 import JokiSection from "@/components/admin/JokiSection";
+import Guide from "@/components/admin/Guide";
 import { GamePreview } from "@/components/admin/FormPreview";
-import { saveGame, saveCategories, deleteGame } from "@/app/actions/admin";
+import { saveGame, saveCategories, deleteGame, setGameStatus } from "@/app/actions/admin";
 import { inp, lbl } from "@/components/admin/ui";
 
 const panel = "rounded-xl border border-gray-200 bg-white";
@@ -31,6 +32,10 @@ export default async function AdminGame({ params }: { params: Promise<{ slug: st
   const cats: string[] = g.categories ?? [];
   const imgs: Record<string, string> = g.category_images ?? {};
   const rows = [...cats, ""];
+  const { data: off } = await db.from("site_settings").select("key").eq("key", `hidden_game:${g.id}`).maybeSingle();
+  const isDraft = !!off;
+  const { data: hid } = await db.from("site_settings").select("value").eq("key", `hidden_cats:${g.id}`).maybeSingle();
+  const hidden: string[] = (hid?.value as string[] | undefined) ?? [];
 
   return (
     <AdminShell active="games">
@@ -46,6 +51,29 @@ export default async function AdminGame({ params }: { params: Promise<{ slug: st
           <Icon name="external" className="h-4 w-4" />
         </Link>
       </div>
+
+      <SaveForm action={setGameStatus}
+        className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 ${isDraft ? "border-amber-500/40 bg-amber-500/10" : "border-gray-200 bg-white"}`}>
+        <input type="hidden" name="id" value={g.id} />
+        <input type="hidden" name="show" value={isDraft ? "1" : "0"} />
+        <div className="min-w-0">
+          <b className="block text-sm text-[#0d0c22]">Status: {isDraft ? "Draf (disembunyikan)" : "Tampil di situs"}</b>
+          <span className="text-sm text-gray-500">
+            {isDraft ? "Pelanggan tidak bisa melihat game ini dan semua layanannya." : "Jadikan draf untuk menyembunyikan game ini beserta semua layanannya."}
+          </span>
+        </div>
+        <StatusButton confirmText={isDraft ? undefined : `Sembunyikan ${g.name} dari situs?`}>
+          {isDraft ? "Tampilkan game" : "Sembunyikan game"}
+        </StatusButton>
+      </SaveForm>
+
+      <Guide title="Apa saja yang bisa diubah di halaman ini?" steps={[
+        <><b>Status</b>: sembunyikan atau tampilkan seluruh game ini.</>,
+        <><b>Info game</b>: ikon, nama, badge, dan kontak CS.</>,
+        <><b>Gambar kartu di beranda</b>: kotak bergambar di bawah nama game. Bisa dijadikan Draf.</>,
+        <><b>Joki</b>: grup yang mengerjakan pesanan. Minimal satu sebelum membuat layanan.</>,
+        <><b>Daftar harga</b>: buka untuk menambah, mengubah, atau menyembunyikan layanan.</>,
+      ]} />
 
       {/* Info game */}
       <SaveForm action={saveGame} className={`${panel} mt-5 grid gap-4 p-4 sm:grid-cols-2 sm:p-5`}>
@@ -85,7 +113,7 @@ export default async function AdminGame({ params }: { params: Promise<{ slug: st
         <div className="col-span-full border-b border-gray-100 pb-3">
           <h2 className="font-semibold">Gambar kartu di beranda</h2>
           <p className="mt-1 text-sm text-gray-500">
-            Kategori pertama tampil sebagai pill gelap. Kosongkan nama untuk menghapus. Tanpa gambar, situs memakai ilustrasi bawaan.
+            Kategori pertama tampil sebagai pill gelap. Pilih Draf untuk menyembunyikan kartu tanpa menghapusnya. Kosongkan nama untuk menghapus. Tanpa gambar, situs memakai ilustrasi bawaan.
           </p>
         </div>
         <input type="hidden" name="slug" value={g.slug} />
@@ -93,12 +121,17 @@ export default async function AdminGame({ params }: { params: Promise<{ slug: st
           <div key={`${c}-${i}`}>
             <label className={lbl}>{c ? `Kategori ${i + 1}` : "Kategori baru"}</label>
             <input name="cat_name" defaultValue={c} placeholder="mis. Spiral Abyss" className={inp} />
+            <select key={String(hidden.includes(c))} name="cat_show" defaultValue={hidden.includes(c) ? "0" : "1"}
+              aria-label={`Status kartu ${c || "baru"}`} className={`${inp} mt-2`}>
+              <option value="1">Tampil di situs</option>
+              <option value="0">Draf (disembunyikan)</option>
+            </select>
             <div className="mt-2">
               <ImageUpload name="cat_img" folder="kategori" shape="gallery" defaultValue={imgs[c] ?? ""} />
             </div>
           </div>
         ))}
-        <div className="col-span-full"><Submit>Simpan gambar kartu</Submit></div>
+        <div className="col-span-full"><Submit>Simpan kartu beranda</Submit></div>
       </SaveForm>
 
       {/* Joki */}
@@ -112,7 +145,7 @@ export default async function AdminGame({ params }: { params: Promise<{ slug: st
         </span>
         <span className="min-w-0 flex-1">
           <b className="block text-[15px] font-semibold">Daftar harga</b>
-          <span className="block truncate text-sm text-gray-500">{serviceCount ?? 0} layanan. Ubah harga, gambar, dan pilihan di Pricelist.</span>
+          <span className="block truncate text-sm text-gray-500">{serviceCount ?? 0} layanan. Ubah harga, gambar, dan pilihan di Layanan & Harga.</span>
         </span>
         <Icon name="right" className="h-4 w-4 shrink-0 text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-[#0d0c22]" />
       </Link>

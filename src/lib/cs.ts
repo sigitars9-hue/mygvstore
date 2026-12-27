@@ -1,9 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export type CsEntry = { name: string; wa: string; games: string[] };
 export type NavGame = { slug: string; name: string };
 
 type GameRow = {
+  id: string;
   slug: string;
   name: string;
   cs_name: string | null;
@@ -15,7 +17,7 @@ export async function getHeaderData(): Promise<{ games: NavGame[]; cs: CsEntry[]
   
   const { data, error } = await sb
     .from("games")
-    .select("slug, name, cs_name, cs_wa")
+    .select("id, slug, name, cs_name, cs_wa")
     .order("sort", { ascending: true })
     .order("name", { ascending: true });
 
@@ -24,7 +26,10 @@ export async function getHeaderData(): Promise<{ games: NavGame[]; cs: CsEntry[]
     throw new Error("Gagal memuat data header.");
   }
 
-  const rows = (data ?? []) as GameRow[];
+  // game berstatus draf tidak muncul di menu
+  const { data: hid } = await supabaseAdmin.from("site_settings").select("key").like("key", "hidden_game:%");
+  const hidden = new Set((hid ?? []).map((x) => x.key));
+  const rows = ((data ?? []) as GameRow[]).filter((g) => !hidden.has(`hidden_game:${g.id}`));
 
   const map = new Map<string, CsEntry>();
   rows.forEach((g) => {

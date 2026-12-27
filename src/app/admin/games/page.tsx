@@ -21,6 +21,9 @@ export default async function AdminGames() {
     db.from("services").select("joki_id,price,original_price,is_active").limit(5000),
   ]);
 
+  const { data: off } = await db.from("site_settings").select("key").like("key", "hidden_game:%");
+  const drafts = new Set((off ?? []).map((x) => x.key));
+
   const jokiGame = new Map<string, string>();
   const stats = new Map<string, Stat>();
   const stat = (gid: string) => {
@@ -58,7 +61,7 @@ export default async function AdminGames() {
 
   return (
     <AdminShell active="games">
-      <PageHeader title="Game & Harga" desc="Pilih game untuk mengubah tampilan, joki, dan daftar harganya." />
+      <PageHeader title="Game & Joki" desc="Pilih game untuk mengubah tampilan, kartu beranda, dan jokinya." />
 
       <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-200 sm:grid-cols-4">
         {summary.map((x) => (
@@ -106,6 +109,7 @@ export default async function AdminGames() {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <b className="truncate text-[15px] font-semibold text-[#0d0c22]">{g.name}</b>
+                    {drafts.has(`hidden_game:${g.id}`) && <span className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-600">Draf</span>}
                     {g.is_soon && <span className="shrink-0 rounded-md bg-pink-500 px-1.5 py-0.5 text-[11px] font-bold text-white">Segera</span>}
                   </span>
                   <span className="block truncate text-xs text-gray-500">

@@ -77,8 +77,8 @@ export default function ServiceFields({
       <OptionFields key={JSON.stringify(s?.options ?? [])} options={s?.options ?? []} />
 
       <label className="flex items-center gap-2 text-sm font-medium sm:col-span-2">
-        <input type="checkbox" name="is_active" defaultChecked={s ? s.is_active : true} className="h-4 w-4 accent-black" />
-        Tampil di situs
+        <input key={String(s?.is_active)} type="checkbox" name="is_active" defaultChecked={s ? s.is_active : true} className="h-4 w-4 accent-black" />
+        Tampilkan ke pelanggan (tanpa centang = disimpan sebagai draf)
       </label>
     </>
   );

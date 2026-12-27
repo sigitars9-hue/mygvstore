@@ -35,6 +35,19 @@ export function DeleteButton({ children, confirmText }: { children: React.ReactN
   );
 }
 
+export function StatusButton({ children, confirmText }: { children: React.ReactNode; confirmText?: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      disabled={pending}
+      onClick={(e) => { if (confirmText && !confirm(confirmText)) e.preventDefault(); }}
+      className="whitespace-nowrap rounded-full border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition hover:border-black disabled:opacity-50"
+    >
+      {pending ? "Menyimpan..." : children}
+    </button>
+  );
+}
+
 function Toast({ ok, text }: { ok: boolean; text: string }) {
   return createPortal(
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[100] flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

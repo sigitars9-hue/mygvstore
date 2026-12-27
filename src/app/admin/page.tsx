@@ -3,7 +3,8 @@ import { requireAdmin } from "@/lib/auth";
 import { supabaseAdmin as db } from "@/lib/supabase/admin";
 import { Icon, type IconName } from "@/components/Icons";
 import AdminShell from "@/components/admin/AdminShell";
-import { PageHeader, StatCard, stagger } from "@/components/admin/AdminKit";
+import { PageHeader } from "@/components/admin/AdminKit";
+import Guide from "@/components/admin/Guide";
 import { card } from "@/components/admin/ui";
 import { LinkSpinner, LinkFade } from "@/components/LinkPending";
 
@@ -20,14 +21,15 @@ export default async function AdminHome() {
   ]);
   const r2ok = !!(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET && process.env.R2_PUBLIC_URL);
 
-const menu: { href: string; icon: IconName; title: string; desc: string }[] = [
-  { href: "/admin/games", icon: "list", title: "Game & Harga", desc: "Ubah ikon, kategori, joki, PIC/CS, dan daftar harga." },
-  { href: "/admin/pricelist", icon: "coin", title: "Pricelist", desc: "Atur harga, gambar, dan pilihan tiap layanan." },
-  { href: "/admin/banners", icon: "image", title: "Banner", desc: "Tambah, urutkan, atau ganti banner di halaman utama." },
-  { href: "/admin/offer", icon: "image", title: "Limited Offers", desc: "Atur gambar promo, label, dan hitung mundur di atas daftar game." },
-  { href: "/admin/testimoni", icon: "star", title: "Testimoni", desc: "Kelola komentar pelanggan di halaman testimoni." },
-  { href: "/admin/terms", icon: "receipt", title: "Syarat & Ketentuan", desc: "Ubah poin S&K yang tampil di situs." },
-];
+  const d = await db.from("services").select("*", head).eq("is_active", false);
+  const tasks: { href: string; icon: IconName; title: string; desc: string }[] = [
+    { href: "/admin/pricelist", icon: "coin", title: "Ubah harga atau sembunyikan layanan", desc: "Menu Layanan & Harga. Pilih game, buka kategori, pilih layanan." },
+    { href: "/admin/games", icon: "list", title: "Tambah game, joki, atau kartu beranda", desc: "Menu Game & Joki. Ikon, CS, dan kotak bergambar di beranda." },
+    { href: "/admin/banners", icon: "image", title: "Ganti banner halaman utama", desc: `Menu Banner. ${b.count ?? 0} banner sedang tampil.` },
+    { href: "/admin/offer", icon: "image", title: "Pasang promo berbatas waktu", desc: `Menu Limited Offers. ${o.count ?? 0} promo aktif.` },
+    { href: "/admin/testimoni", icon: "star", title: "Kelola komentar pelanggan", desc: `Menu Testimoni. ${t.count ?? 0} komentar tampil.` },
+    { href: "/admin/terms", icon: "receipt", title: "Ubah syarat dan ketentuan", desc: "Menu S&K." },
+  ];
 
   return (
     <AdminShell active="home">
@@ -46,34 +48,36 @@ const menu: { href: string; icon: IconName; title: string; desc: string }[] = [
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard i={0} href="/admin/games" icon="list" tone="pink" value={g.count ?? 0} label="Game" />
-        <StatCard i={1} href="/admin/pricelist" icon="coin" tone="violet" value={s.count ?? 0} label="Layanan aktif" />
-        <StatCard i={2} href="/admin/games" icon="chat" tone="emerald" value={j.count ?? 0} label="Joki aktif" />
-        <StatCard i={3} href="/admin/banners" icon="image" tone="amber" value={b.count ?? 0} label="Banner aktif" />
-      </div>
+      <Guide open title="Baru jadi admin? Mulai dari sini" steps={[
+        <>Buat game di <b>Game & Joki</b>.</>,
+        <>Buka game itu, lalu tambahkan minimal satu <b>joki</b>.</>,
+        <>Tambahkan layanan dan harganya di <b>Layanan & Harga</b>. Kalau belum siap, simpan sebagai draf.</>,
+        <>Cek hasilnya lewat <b>Lihat situs</b>. Perubahan yang disimpan langsung berlaku.</>,
+      ]} />
 
-      <h2 className="animate-fade-up mt-8 text-lg font-bold text-[#0d0c22]" style={stagger(4)}>Menu</h2>
-      <div className="mt-3 grid gap-4 sm:grid-cols-2">
-{menu.map((c, i) => (
-  <Link key={c.href} href={c.href} style={stagger(i + 5)}
-    className={`${card} group animate-fade-up flex items-start gap-4 transition duration-300 hover:-translate-y-1 hover:shadow-xl`}>
-    <LinkFade className="flex min-w-0 flex-1 items-start gap-4">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gray-100 transition group-hover:bg-[#0d0c22] group-hover:text-white">
-        <Icon name={c.icon} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <b className="block text-lg text-[#0d0c22]">{c.title}</b>
-        <span className="text-sm text-gray-600">{c.desc}</span>
-        {c.href === "/admin/testimoni" && <span className="mt-1 block text-xs font-semibold text-pink-600">{t.count ?? 0} tampil</span>}
-        {c.href === "/admin/offers" && <span className="mt-1 block text-xs font-semibold text-pink-600">{o.count ?? 0} aktif</span>}
-      </span>
-    </LinkFade>
-    <LinkSpinner>
-      <Icon name="right" className="mt-1 h-5 w-5 shrink-0 text-gray-300 transition group-hover:translate-x-1 group-hover:text-[#0d0c22]" />
-    </LinkSpinner>
-  </Link>
-))}
+      <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-200 sm:grid-cols-4">
+        {[["Game", g.count], ["Joki aktif", j.count], ["Layanan tampil", s.count], ["Layanan draf", d.count]].map(([label, n]) => (
+          <div key={label as string} className="bg-white px-4 py-3">
+            <dt className="text-xs text-gray-500">{label}</dt>
+            <dd className="mt-0.5 text-lg font-semibold text-[#0d0c22]">{n ?? 0}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h2 className="mt-8 text-lg font-bold text-[#0d0c22]">Mau melakukan apa?</h2>
+      <div className={`${card} mt-3 divide-y divide-gray-100 !p-0`}>
+        {tasks.map((c) => (
+          <Link key={c.href} href={c.href} className="group flex items-center gap-4 px-4 py-3.5 transition hover:bg-gray-50">
+            <LinkFade className="flex min-w-0 flex-1 items-center gap-4">
+              <Icon name={c.icon} className="h-5 w-5 shrink-0 text-gray-500" />
+              <span className="min-w-0">
+                <b className="block text-[15px] text-[#0d0c22]">{c.title}</b>
+                <span className="block text-sm text-gray-500">{c.desc}</span>
+              </span>
+            </LinkFade>
+            <LinkSpinner><Icon name="right" className="h-4 w-4 shrink-0 text-gray-400" /></LinkSpinner>
+          </Link>
+        ))}
       </div>
     </AdminShell>
   );
